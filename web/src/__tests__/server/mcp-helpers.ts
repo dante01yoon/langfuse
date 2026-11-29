@@ -17,7 +17,7 @@ import {
   SystemRoleId,
   UserId,
 } from "@langfuse/shared/rbac";
-import type { ServerContext } from "@/src/features/mcp/types";
+import type { AuthorizedServerContext } from "@/src/features/mcp/types";
 import type { AuthorizationContext } from "@/src/features/auth/policy/types";
 import type { RegisteredTool } from "@/src/features/mcp/server/tools";
 import { authenticator } from "@/src/features/apiKey/authenticator";
@@ -35,7 +35,7 @@ export async function createMcpTestSetup(): Promise<{
   orgId: string;
   apiKeyId: string;
   auth: string;
-  context: ServerContext;
+  context: AuthorizedServerContext;
 }> {
   const result = await createOrgProjectAndApiKey();
   const { projectId, orgId, auth } = result;
@@ -55,7 +55,7 @@ export async function createMcpTestSetup(): Promise<{
   });
   if (!authenticated.success) throw authenticated.error;
 
-  const context: ServerContext = {
+  const context: AuthorizedServerContext = {
     projectId,
     orgId,
     apiKeyId: apiKey.id,
@@ -64,7 +64,6 @@ export async function createMcpTestSetup(): Promise<{
     rateLimitOverrides: [],
     accessAuditLogEnabled: false,
     auth: authenticated.context,
-    boundProjectId: projectId,
   };
 
   return {
@@ -108,7 +107,7 @@ export async function createInAppAgentMcpContext(params: {
   projectId: string;
   orgId: string;
   createdByUserId?: string;
-}): Promise<{ apiKeyId: string; context: ServerContext }> {
+}): Promise<{ apiKeyId: string; context: AuthorizedServerContext }> {
   const creatorUserId =
     params.createdByUserId ??
     (
@@ -143,7 +142,6 @@ export async function createInAppAgentMcpContext(params: {
       rateLimitOverrides: [],
       accessAuditLogEnabled: false,
       auth: authenticated.context,
-      boundProjectId: params.projectId,
     },
   };
 }
@@ -165,8 +163,8 @@ export async function protectPromptLabel(params: {
  * Use this when you need a context but don't want to create actual DB records.
  */
 export function mockServerContext(
-  overrides?: Partial<ServerContext>,
-): ServerContext {
+  overrides?: Partial<AuthorizedServerContext>,
+): AuthorizedServerContext {
   const projectId = overrides?.projectId ?? "test-project-id";
   const orgId = overrides?.orgId ?? "test-org-id";
   const apiKeyId = overrides?.apiKeyId ?? "test-api-key-id";
@@ -179,7 +177,6 @@ export function mockServerContext(
     plan: overrides?.plan ?? "oss",
     rateLimitOverrides: overrides?.rateLimitOverrides ?? [],
     accessAuditLogEnabled: overrides?.accessAuditLogEnabled ?? false,
-    auth: mockAuthorizationContext({ projectId, orgId, apiKeyId, publicKey }),
     ...overrides,
     auth:
       overrides?.auth ??
@@ -353,7 +350,7 @@ export function verifyToolAnnotations(
 /** The tool with this name, when the context may list and call it. */
 export async function findCallableTool(
   name: string,
-  context: ServerContext,
+  context: AuthorizedServerContext,
 ): Promise<RegisteredTool | undefined> {
   // Imported on use: the tool list loads every feature module, which fails in
   // tests that import these helpers while partially mocking their dependencies
