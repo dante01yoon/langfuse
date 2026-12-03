@@ -18,7 +18,6 @@ import {
   eventsIsRootObservation,
   millisecondsSinceStart,
   type SessionEventsField,
-  type SessionEventsMetricsRow,
 } from "../../repositories/events-selects";
 import {
   FilterList,
@@ -192,6 +191,8 @@ const EVENTS_FIELDS = {
   toolDefinitions: "e.tool_definitions as tool_definitions",
   toolCalls: "e.tool_calls as tool_calls",
   toolCallNames: "e.tool_call_names as tool_call_names",
+  toolDefinitionsCount: "length(e.tool_definitions) as tool_definitions_count",
+  toolCallsCount: "length(e.tool_calls) as tool_calls_count",
 
   // Pricing tier
   usagePricingTierId: "e.usage_pricing_tier_id as usage_pricing_tier_id",
@@ -1091,24 +1092,6 @@ export class EventsAggregationQueryBuilder extends BaseEventsQueryBuilder<
     };
   }
 }
-
-/**
- * ClickHouse returns the UInt64 counts as strings.
- */
-export const normalizeSessionCounts = <T extends object>(row: T): T => {
-  const counts = row as Partial<
-    Pick<SessionEventsMetricsRow, "trace_count" | "total_observations">
-  >;
-  return {
-    ...row,
-    ...(counts.trace_count !== undefined && {
-      trace_count: Number(counts.trace_count),
-    }),
-    ...(counts.total_observations !== undefined && {
-      total_observations: Number(counts.total_observations),
-    }),
-  };
-};
 
 /**
  * Callers list the session fields they read, so no aggregate is computed and

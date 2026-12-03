@@ -12,23 +12,96 @@ export type TopicMapSelection =
   | { kind: "rule"; id: string }
   | { kind: "analysis"; id: string };
 
-/** Reads `?map=rule:<id>` or `?map=analysis:<executionId>`; unknown IDs fall back to the first rule. */
+export type TopicDeleteTarget =
+  | { kind: "rule"; id: string; name: string }
+  | { kind: "analysis"; id: string; name: string };
+
+const LIVE_MAP_QUERY_PREFIX = "live_";
+const SNAPSHOT_MAP_QUERY_PREFIX = "snapshot_";
+const LEGACY_LIVE_MAP_QUERY_PREFIX = "rule:";
+const LEGACY_SNAPSHOT_MAP_QUERY_PREFIX = "analysis:";
+
+function parseTopicMapQuery(map: string | undefined): TopicMapSelection | null {
+  if (!map) return null;
+  if (
+    map.startsWith(LIVE_MAP_QUERY_PREFIX) &&
+    map.length > LIVE_MAP_QUERY_PREFIX.length
+  ) {
+    return { kind: "rule", id: map.slice(LIVE_MAP_QUERY_PREFIX.length) };
+  }
+  if (
+    map.startsWith(SNAPSHOT_MAP_QUERY_PREFIX) &&
+    map.length > SNAPSHOT_MAP_QUERY_PREFIX.length
+  ) {
+    return {
+      kind: "analysis",
+      id: map.slice(SNAPSHOT_MAP_QUERY_PREFIX.length),
+    };
+  }
+  if (
+    map.startsWith(LEGACY_LIVE_MAP_QUERY_PREFIX) &&
+    map.length > LEGACY_LIVE_MAP_QUERY_PREFIX.length
+  ) {
+    return { kind: "rule", id: map.slice(LEGACY_LIVE_MAP_QUERY_PREFIX.length) };
+  }
+  if (
+    map.startsWith(LEGACY_SNAPSHOT_MAP_QUERY_PREFIX) &&
+    map.length > LEGACY_SNAPSHOT_MAP_QUERY_PREFIX.length
+  ) {
+    return {
+      kind: "analysis",
+      id: map.slice(LEGACY_SNAPSHOT_MAP_QUERY_PREFIX.length),
+    };
+  }
+  return null;
+}
+
+/** Reads `?map=live_<id>` or `?map=snapshot_<executionId>` (plus legacy `rule:<id>` / `analysis:<executionId>`); unknown IDs fall back to the first rule, or first snapshot if no rules remain. */
 export function resolveTopicMapSelection(
   overview: TopicMapsOverview | undefined,
   map: string | undefined,
 ): TopicMapSelection | null {
   if (!overview) return null;
-  const [kind, id] = map?.split(":", 2) ?? [];
-  if (kind === "analysis" && overview.analyses.some((item) => item.id === id))
-    return { kind: "analysis", id: id! };
+  const parsed = parseTopicMapQuery(map);
+  if (
+    parsed?.kind === "analysis" &&
+    overview.analyses.some((item) => item.id === parsed.id)
+  )
+    return parsed;
   const rule =
-    (kind === "rule" && overview.rules.find((item) => item.id === id)) ||
+    (parsed?.kind === "rule" &&
+      overview.rules.find((item) => item.id === parsed.id)) ||
     overview.rules[0];
-  return rule ? { kind: "rule", id: rule.id } : null;
+  if (rule) return { kind: "rule", id: rule.id };
+  const analysis = overview.analyses[0];
+  return analysis ? { kind: "analysis", id: analysis.id } : null;
 }
 
 export function topicMapQuery(selection: TopicMapSelection) {
-  return { map: `${selection.kind}:${selection.id}` };
+  return {
+    map: `${selection.kind === "rule" ? LIVE_MAP_QUERY_PREFIX : SNAPSHOT_MAP_QUERY_PREFIX}${selection.id}`,
+  };
+}
+
+/**
+ * Removes stale `map` and `executionId` params after deleting a map or
+ * snapshot; returns `null` when the current URL does not reference it.
+ */
+export function nextQueryAfterTopicMapDelete(
+  query: Record<string, string | string[] | undefined>,
+  target: Pick<TopicDeleteTarget, "kind" | "id">,
+): Record<string, string | string[] | undefined> | null {
+  const parsedMap =
+    typeof query.map === "string" ? parseTopicMapQuery(query.map) : null;
+  const clearMap =
+    parsedMap?.kind === target.kind && parsedMap.id === target.id;
+  const clearExecution =
+    target.kind === "analysis" && query.executionId === target.id;
+  if (!clearMap && !clearExecution) return null;
+  const nextQuery = { ...query };
+  if (clearMap) delete nextQuery.map;
+  if (clearExecution) delete nextQuery.executionId;
+  return nextQuery;
 }
 
 function filterValue(value: unknown): string {

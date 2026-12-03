@@ -31,6 +31,10 @@
       "import": "./dist/src/server/index.js",
       "require": "./dist/src/server/index.js"
     },
+    "./src/server/queries/clickhouse-sql": {
+      "import": "./dist/src/server/queries/clickhouse-sql/index.js",
+      "require": "./dist/src/server/queries/clickhouse-sql/index.js"
+    },
     "./src/server/v4Cutoff": {
       "import": "./dist/src/server/v4Cutoff.js",
       "require": "./dist/src/server/v4Cutoff.js"
@@ -162,6 +166,10 @@
     "./src/server/ee/clickhouseBilling": {
       "import": "./dist/src/server/ee/clickhouseBilling/index.js",
       "require": "./dist/src/server/ee/clickhouseBilling/index.js"
+    },
+    "./dashboards": {
+      "import": "./dist/src/features/dashboards/index.js",
+      "require": "./dist/src/features/dashboards/index.js"
     },
     "./query": {
       "import": "./dist/src/features/query/index.js",
@@ -301,6 +309,7 @@
     "@aws-sdk/credential-providers": "catalog:",
     "@aws-sdk/lib-storage": "catalog:",
     "@aws-sdk/s3-request-presigner": "catalog:",
+    "@azure/identity": "^4.14.1",
     "@azure/storage-blob": "^12.26.0",
     "@clickhouse/client": "1.23.1",
     "@google-cloud/storage": "^8.4.0",

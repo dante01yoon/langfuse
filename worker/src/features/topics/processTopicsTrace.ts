@@ -9,7 +9,7 @@ import {
 } from "@langfuse/shared/src/server";
 import {
   getEnabledTopicsModels,
-  readTopicExecutionSummary,
+  readTopicExecution,
   isValidTopicSummary,
   listTopicFacets,
   listTopicRules,
@@ -104,9 +104,8 @@ async function snapshotFacetIds(
   executionId: string,
   facets: TopicFacet[],
 ): Promise<string[] | null> {
-  const execution = await readTopicExecutionSummary(projectId, executionId);
-  if (execution?.input.operation !== "update" || execution.status === "failed")
-    return null;
+  const execution = await readTopicExecution(projectId, executionId);
+  if (!execution || execution.status === "failed") return null;
   return execution.input.facets.flatMap(({ facetId, version }) =>
     facets.some(
       (facet) => facet.id === facetId && facet.versions[0]?.version === version,

@@ -2,7 +2,7 @@
  * Reusable ClickHouse query fragments and CTEs
  */
 
-import { shouldSkipScoresDedup } from "./query-options";
+import { shouldSkipScoresDedup } from "../../clickhouse/queryOptions";
 import {
   EventsAggregationQueryBuilder,
   EventsAggQueryBuilder,
@@ -83,9 +83,10 @@ export const eventsTracesAggregation = (
  * encoded as `<name>:true|false` (lowercased via lowerUTF8). This is the
  * producer half of a wire contract: `BooleanObjectFilter` and
  * `InMemoryFilterService` build the same strings via `encodeBooleanScoreEntry`
- * and do `has()` membership checks — every producer must use this fragment so
- * the encoding cannot drift. groupUniqArrayIf (not groupArrayIf) because
- * consumers only check existence, and dedup bounds the aggregation state to
+ * and do `has()` membership checks. Every raw-SQL producer uses this fragment;
+ * the query-AST aggregates (`events-score-aggregates.ts`) build the same
+ * expression with `scoreBooleanEntry`. groupUniqArrayIf (not groupArrayIf)
+ * because consumers only check existence, and dedup bounds the aggregation state to
  * 2 × distinct boolean score names even when the surrounding GROUP BY keeps
  * per-row columns like `id` or `comment`.
  */
@@ -227,8 +228,8 @@ interface EventsTracesScoresAggregationParams {
    * Adds the `score_categories_tuples` column for programmatic parsing (see
    * BaseScoresAggregationParams). Only meaningful together with
    * `hasScoreAggregationFilters` (the flat branch returns score ids only);
-   * used by the blob-export path so trace-level categorical scores export
-   * safely even when names contain colons.
+   * used by the observations batch export so trace-level categorical scores
+   * export safely even when names contain colons.
    */
   includeTupleEncoding?: boolean;
 }
