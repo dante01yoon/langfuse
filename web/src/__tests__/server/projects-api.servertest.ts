@@ -141,6 +141,7 @@ describe("REST API key creation schemas", () => {
       schema: organizationApiKeyCreationSchema,
       legacyRole: "LEGACY_ORGANIZATION_API_KEY",
       roles: [
+        "OWNER",
         "ADMIN",
         "MEMBER",
         "VIEWER",
@@ -153,7 +154,6 @@ describe("REST API key creation schemas", () => {
         "LEGACY_PROJECT_API_KEY",
         "LEGACY_ORGANIZATION_API_KEY",
         "AI_GATEWAY",
-        "OWNER",
         "",
         "INVALID",
         [],
